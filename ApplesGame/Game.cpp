@@ -1,8 +1,6 @@
 ﻿#include "Game.h"
 #include "Math.h"
 
-#include <iterator>
-#include <random>
 #include <stdexcept>
 #include <algorithm>
 #include <cstdlib>
@@ -11,53 +9,6 @@
 namespace ApplesGame
 {
     // ---------- вспомогательные данные для таблицы лидеров ----------
-
-    const char* NAMES_POOL[] = {
-        "Alice", "Bob", "Carol", "Dave", "Eve",
-        "Frank", "Grace", "Heidi", "Ivan", "Judy"
-    };
-
-    // простая сортировка выбором по убыванию score (без std::sort)
-    void SortLeaderboard(std::vector<Record>& board)
-    {
-        for (size_t i = 0; i + 1 < board.size(); ++i)
-        {
-            size_t bestIndex = i;
-            for (size_t j = i + 1; j < board.size(); ++j)
-            {
-                if (board[j].score > board[bestIndex].score)
-                    bestIndex = j;
-            }
-            if (bestIndex != i)
-                std::swap(board[i], board[bestIndex]);
-        }
-    }
-
-    void GenerateRandomLeaderboard(GameState& gameState, int count)
-    {
-        std::vector<std::string> names(std::begin(NAMES_POOL), std::end(NAMES_POOL));
-        std::mt19937 random(std::random_device{}());
-        std::shuffle(names.begin(), names.end(), random);
-        std::uniform_int_distribution<int> score(20, 139);
-        count = std::max(4, std::min(count, 9));
-        for (int i = 0; i < count; ++i)
-        {
-            gameState.leaderboardScores.emplace(names[i], score(random));
-        }
-    }
-
-    void UpdateLeaderboardWithPlayer(GameState& gameState)
-    {
-        gameState.leaderboardScores["Player"] = gameState.bestScore;
-        gameState.leaderboard.clear();
-        for (const auto& entry : gameState.leaderboardScores)
-        {
-            gameState.leaderboard.push_back({entry.first, entry.second});
-        }
-        SortLeaderboard(gameState.leaderboard);
-    }
-
-    // ---------- основная логика ----------
 
     void InitGame(GameState& gameState)
     {
@@ -83,6 +34,7 @@ namespace ApplesGame
         gameState.hitSound.setBuffer(gameState.hitBuffer);
 
         InitUI(gameState.uiState, gameState.font);
+        gameState.leaderboard.initialize();
 
         // выделяем память под максимальное количество яблок один раз
         if (!gameState.apples)
@@ -96,11 +48,6 @@ namespace ApplesGame
     void RestartGame(GameState& gameState)
     {
         // первая инициализация leaderboard – делаем новую таблицу
-        if (gameState.leaderboardScores.empty())
-        {
-            GenerateRandomLeaderboard(gameState, 7); // например, 7 записей
-        }
-
         gameState.applesCount = std::max(1, std::min(gameState.applesInitialCount, MAX_APPLES));
 
         gameState.currentObstaclesCount = BASE_NUM_OBSTACLES;
@@ -201,7 +148,7 @@ namespace ApplesGame
                     {
                         gameState.isGameOver = true;
                         gameState.timeSinceGameOver = 0.f;
-                        UpdateLeaderboardWithPlayer(gameState);
+                        gameState.leaderboard.recordPlayerScore(gameState.numEatenApples);
                         break;
                     }
                 }
@@ -215,7 +162,7 @@ namespace ApplesGame
                     gameState.isGameOver = true;
                     gameState.timeSinceGameOver = 0.f;
                     gameState.hitSound.play();
-                    UpdateLeaderboardWithPlayer(gameState);
+                    gameState.leaderboard.recordPlayerScore(gameState.numEatenApples);
                 }
             }
 
@@ -226,7 +173,7 @@ namespace ApplesGame
                 gameState.restartAfterWall = true;
                 gameState.timeSinceGameOver = 0.f;
                 gameState.hitSound.play();
-                UpdateLeaderboardWithPlayer(gameState);
+                gameState.leaderboard.recordPlayerScore(gameState.numEatenApples);
             }
         }
         else
@@ -236,7 +183,7 @@ namespace ApplesGame
                 RestartGame(gameState);
         }
 
-        UpdateUI(gameState.uiState, gameState, timeDelta);
+        UpdateUI(gameState.uiState, gameState, gameState.leaderboard.getDisplayLines(), timeDelta);
     }
 
     void DrawGame(GameState& gameState, sf::RenderWindow& window)

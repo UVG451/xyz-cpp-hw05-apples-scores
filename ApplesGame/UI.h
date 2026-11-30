@@ -1,5 +1,7 @@
 #pragma once
 #include <SFML/Graphics.hpp>
+#include <string>
+#include <vector>
 
 namespace ApplesGame
 {
@@ -14,10 +16,11 @@ namespace ApplesGame
         sf::Text restartHintText;
         sf::Text startHintText;
 
-        sf::Text leaderboardLines[10];
+        std::vector<sf::Text> leaderboardLines;
     };
 
     void InitUI(UIState& uiState, const sf::Font& font);
-    void UpdateUI(UIState& uiState, const struct GameState& gameState, float timeDelta);
+    void UpdateUI(UIState& uiState, const struct GameState& gameState,
+        const std::vector<std::string>& leaderboardLines, float timeDelta);
     void DrawUI(UIState& uiState, sf::RenderWindow& window);
 }

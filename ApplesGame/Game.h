@@ -3,7 +3,6 @@
 #include <SFML/Graphics.hpp>
 #include <SFML/Audio.hpp>
 #include <vector>
-#include <unordered_map>
 #include <string>
 
 #include "Player.h"
@@ -11,15 +10,10 @@
 #include "Obstacle.h"
 #include "UI.h"
 #include "GameSettings.h"
+#include "Leaderboard.h"
 
 namespace ApplesGame
 {
-    struct Record
-    {
-        std::string name;
-        int score = 0;
-    };
-
     struct GameState
     {
         Player player;
@@ -62,9 +56,7 @@ namespace ApplesGame
         float playerAcceleration = ACCELERATION;
 
         // таблица лидеров
-        std::vector<Record> leaderboard;
-        std::unordered_map<std::string, int> leaderboardScores;
-    };
+        Leaderboard leaderboard;    };
 
     void InitGame(GameState& gameState);
     void RestartGame(GameState& gameState);
